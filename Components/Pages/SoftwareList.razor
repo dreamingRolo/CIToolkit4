@@ -1,0 +1,72 @@
+﻿@page "/software"
+@using CIToolkit4.Models
+@using CIToolkit4.Services
+@inject SoftwareRepository Repo
+@inject NavigationManager Nav
+
+
+<h2>Software Catalog</h2>
+
+<input class="search-box"
+       type="text"
+       placeholder="Search…"
+       value="@searchTerm"
+       @oninput="OnSearchChange" />
+
+
+@if (filteredApps == null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    @foreach (var app in filteredApps)
+    {
+        <div class="software-item" @onclick="@(() => Nav.NavigateTo($"/software/{app.Id}"))">
+            <div class="software-title">@app.Name</div>
+            <div class="software-desc">@app.Category • @app.LicenseType • @app.Platform</div>
+        </div>
+    }
+}
+
+@code {
+    List<SoftwareApp>? apps;
+    List<SoftwareApp>? filteredApps;
+    string searchTerm = "";
+    HashSet<int> selectedIds = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        apps = await Repo.GetAllAsync();
+        filteredApps = apps;
+    }
+
+    void OnSearchChange(ChangeEventArgs e)
+    {
+        searchTerm = e.Value?.ToString() ?? "";
+        ApplyFilter();
+    }
+
+    void ApplyFilter()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredApps = apps;
+        }
+        else
+        {
+            filteredApps = apps!
+                .Where(a =>
+                       (a.Name?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                       (a.Description?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                       (a.Category?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                       (a.AlternativeTo?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
+        }
+    }
+
+    void GoToCompare()
+    {
+        Nav.NavigateTo("/compare");
+    }
+}

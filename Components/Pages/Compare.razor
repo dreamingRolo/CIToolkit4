@@ -1,0 +1,138 @@
+﻿@page "/compare"
+@using CIToolkit4.Models
+@using CIToolkit4.Services
+@inject SoftwareRepository Repo
+@inject NavigationManager Nav
+
+<h2>Compare Software</h2>
+
+@if (apps == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div style="margin-bottom:12px;">
+
+        <!-- 🔍 SEARCH -->
+        <input type="text"
+               placeholder="Search software…"
+               @oninput="OnSearchChanged"
+               style="padding:8px; width:50%; margin-right:8px;" />
+
+        <!-- 📁 CATEGORY DROPDOWN -->
+        <select @onchange="OnCategoryChanged" style="padding:8px;">
+            <option value="">All categories</option>
+            @foreach (var category in categories)
+            {
+                <option value="@category">@category</option>
+            }
+        </select>
+
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap;">
+
+        @foreach (var app in filteredApps)
+        {
+            <div style="
+                        width:210px;
+                        border:1px solid #444;
+                        border-radius:6px;
+                        padding:8px;
+                        margin:6px;
+                        background-color:#111;
+                        color:#eee;
+                        cursor:pointer;">
+
+                <input type="checkbox"
+                       @onclick="(() => ToggleCompare(app.Id))"
+                       checked="@selectedIds.Contains(app.Id)"
+                       style="margin-right:6px;" />
+
+                <b>@app.Name</b>
+
+                <div style="font-size:12px; color:#aaa;">
+                    @app.Category
+                </div>
+            </div>
+        }
+    </div>
+
+    <br />
+
+    @if (selectedIds.Count > 0)
+    {
+        <button @onclick="GotoComparison"
+                style="
+                            margin-top:12px;
+                            padding:10px;
+                            font-size:18px;
+                            background-color:#0064ff;
+                            color:white;">
+            Compare (@selectedIds.Count)
+        </button>
+    }
+}
+
+@code {
+    List<SoftwareApp>? apps;
+    List<SoftwareApp> filteredApps = new();
+    List<int> selectedIds = new();
+    List<string> categories = new();
+
+    string searchTerm = "";
+    string selectedCategory = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        apps = await Repo.GetAllAsync();
+
+        categories = apps
+            .Select(a => a.Category)
+            .Distinct()
+            .OrderBy(c => c)
+            .ToList();
+
+        filteredApps = apps;
+    }
+
+    void OnSearchChanged(ChangeEventArgs e)
+    {
+        searchTerm = e.Value?.ToString() ?? "";
+        ApplyFilters();
+    }
+
+    void OnCategoryChanged(ChangeEventArgs e)
+    {
+        selectedCategory = e.Value?.ToString() ?? "";
+        ApplyFilters();
+    }
+
+    void ApplyFilters()
+    {
+        filteredApps = apps!
+            .Where(a => string.IsNullOrEmpty(searchTerm) ||
+                        a.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                        a.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            .Where(a => string.IsNullOrEmpty(selectedCategory) ||
+                        a.Category.Equals(selectedCategory, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    void ToggleCompare(int id)
+    {
+        if (selectedIds.Contains(id))
+            selectedIds.Remove(id);
+        else
+            selectedIds.Add(id);
+    }
+
+    void GotoComparison()
+    {
+        string ids = string.Join(",", selectedIds);
+        Nav.NavigateTo($"/compare/results?ids={ids}");
+    }
+}

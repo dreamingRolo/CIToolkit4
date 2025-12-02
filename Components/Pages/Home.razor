@@ -1,0 +1,35 @@
+﻿@page "/"
+@using CIToolkit4.Services
+@inject SoftwareRepository Repo
+@inject NavigationManager Navigation
+
+<div class="page-container">
+    <h1>Consumer Independence Toolkit</h1>
+
+    <p class="subtext">
+        Discover one-time-purchase and open-source alternatives to subscription software.
+    </p>
+
+    <button class="primary-btn" @onclick="GoToSoftware">
+        Browse Software →
+    </button>
+</div>
+
+@code {
+
+   protected override async Task OnInitializedAsync()
+{
+    await Repo.ResyncFromJson();
+}
+
+    void GoToSoftware()
+    {
+        Navigation.NavigateTo("/software");
+    }
+}
+
+
+
+
+
+

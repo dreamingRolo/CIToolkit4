@@ -1,0 +1,142 @@
+﻿@page "/compare/results"
+@using CIToolkit4.Models
+@using CIToolkit4.Services
+@inject SoftwareRepository Repo
+@inject NavigationManager Nav
+
+<h2>Compare Software</h2>
+
+@code {
+    async Task ReloadDb()
+    {
+        await Repo.ResyncFromJson();
+        Nav.NavigateTo("/software", true); // force full reload
+    }
+}
+
+@if (apps == null)
+{
+    <p>Loading comparison…</p>
+}
+else if (!apps.Any())
+{
+    <p>
+        No items to compare. Go back to the
+        <a href="/compare">compare page</a> and select some apps.
+    </p>
+}
+else
+{
+    <table class="compare-table">
+        <thead>
+            <tr>
+                <th>Property</th>
+                @foreach (var app in apps)
+                {
+                    <th>@app.Name</th>
+                }
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr>
+                <td>Category</td>
+                @foreach (var app in apps)
+                {
+                    <td>@app.Category</td>
+                }
+            </tr>
+            <tr>
+                <td>License</td>
+                @foreach (var app in apps)
+                {
+                    <td>@app.LicenseType</td>
+                }
+            </tr>
+
+            <tr>
+                <td>Platform</td>
+                @foreach (var app in apps)
+                {
+                    <td>@app.Platform</td>
+                }
+            </tr>
+
+            <tr>
+                <td>Price</td>
+                @foreach (var app in apps)
+                {
+                    <td>
+                        @(app.Price <= 0 ? "Free" : $"${app.Price}")
+                    </td>
+                }
+            </tr>
+
+            <tr>
+                <td>Alternative To</td>
+                @foreach (var app in apps)
+                {
+                    <td>@app.AlternativeTo</td>
+                }
+            </tr>
+
+            <tr>
+                <td>Description</td>
+                @foreach (var app in apps)
+                {
+                    <td>@app.Description</td>
+                }
+            </tr>
+
+            <tr>
+                <td>Website</td>
+                @foreach (var app in apps)
+                {
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(app.Website))
+                        {
+                            <a href="@app.Website" target="_blank">Visit Site</a>
+                        }
+                    </td>
+                }
+            </tr>
+
+        </tbody>
+    </table>
+
+    <button class="primary-btn" @onclick="Back">
+        ← Back to Compare Selection
+    </button>
+}
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "ids")]
+    public string? Ids { get; set; }
+
+    List<SoftwareApp>? apps;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Ids))
+        {
+            apps = new List<SoftwareApp>();
+            return;
+        }
+
+        var idList = Ids
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => int.TryParse(s, out var id) ? id : (int?)null)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .ToList();
+
+        apps = await Repo.GetByIdsAsync(idList);
+    }
+
+    void Back()
+    {
+        Nav.NavigateTo("/compare");
+    }
+}
+

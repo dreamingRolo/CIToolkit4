@@ -1,0 +1,54 @@
+﻿@page "/software/{Id:int}"
+@using CIToolkit4.Models
+@inject NavigationManager Nav
+@inject SoftwareRepository Repo
+@using CIToolkit4.Services
+
+
+
+<h3>Software Details</h3>
+
+<h2>@app?.Name</h2>
+
+@if (app == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="details-container">
+
+        <p><strong>Category:</strong> @app.Category</p>
+        <p><strong>License:</strong> @app.LicenseType</p>
+        <p><strong>Platform:</strong> @app.Platform</p>
+        <p><strong>Price:</strong> @(app.Price <= 0 ? "Free" : $"${app.Price}")</p>
+        <p><strong>Alternative To:</strong> @app.AlternativeTo</p>
+        <p><strong>Description:</strong> @app.Description</p>
+
+        <p><strong>Website:</strong>
+            <a href="@app.Website" target="_blank">Visit Website</a>
+        </p>
+
+        <p><strong>Install:</strong>
+            <a href="@app.InstallLink" target="_blank">Download / Install</a>
+        </p>
+
+        <button class="primary-btn" @onclick="Back">
+            ← Back to software list
+        </button>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int id { get; set; }
+
+    SoftwareApp? app;
+
+    protected override async Task OnInitializedAsync()
+    {
+        app = await Repo.GetByIdAsync(id);
+    }
+
+    void Back() => Nav.NavigateTo("/software");
+}
